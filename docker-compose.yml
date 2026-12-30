@@ -1,14 +1,14 @@
 # Pile pmu-pronostics — prévue pour un déploiement Portainer « dépôt Git ».
 #
-# Portainer clone le dépôt, lit CE fichier à la racine, construit l'image
-# depuis le Dockerfile voisin, et injecte les variables définies dans
+# Branche de release: Portainer clone le dépôt et utilise les images locales déjà
+# testées (pull_policy: never). Il injecte les variables définies dans
 # l'onglet « Environment variables » de la stack.
 #
 # ⚠️ Pas de clé `name:` ici : Portainer nomme lui-même le projet Compose
 # d'après le nom de la stack. En déclarer un second provoque des
 # conteneurs orphelins à chaque redéploiement.
 #
-# ⚠️ Le numéro de version de l'image (pmu-pronostics:2.4) change à chaque
+# ⚠️ Le numéro de version de l'image du collecteur change à chaque
 # livraison. C'est volontaire : Docker réutilise une image déjà présente
 # sans la reconstruire, donc sans un nouveau tag, un redéploiement
 # relancerait l'ANCIEN code sans rien signaler.
@@ -48,20 +48,17 @@ services:
       start_period: 20s
 
   collecteur:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: pmu-pronostics:2.4
-    # Force la construction locale au lieu d'une tentative de
-    # téléchargement. Sans ça, Portainer cherche « pmu-pronostics » dans
-    # un registre public, ne le trouve évidemment pas, et échoue sur
-    # « pull access denied ». L'image n'existe que sur ta machine.
-    pull_policy: build
+    # Correctif ciblé construit et testé sur le serveur à partir de la V2.4.
+    # Recettes locales: Dockerfile.history-candidate puis Dockerfile.history-release.
+    image: pmu-pronostics:2.4.1-history
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
+      # Historique corrigé stocké mais non injecté dans le modèle V2.4.
+      PMU_ENABLE_RECOVERED_HISTORY: "0"
       DATABASE_URL: postgresql://${POSTGRES_USER:-pmu}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pmu}
       TZ: ${TZ:-Europe/Paris}
       # Réinitialisation complète de la base, une fois par valeur de jeton.
@@ -98,11 +95,9 @@ services:
       - pmu_data:/data          # cache HTTP + modèles entraînés
 
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Maintenir exactement l'image API déjà en production; aucune reconstruction.
     image: pmu-pronostics:2.4
-    pull_policy: build
+    pull_policy: never
     restart: unless-stopped
     depends_on:
       db:
