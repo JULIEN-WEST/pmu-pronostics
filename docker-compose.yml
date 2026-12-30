@@ -65,7 +65,7 @@ services:
       # Laisser la variable en place ne réinitialise PAS à chaque
       # redémarrage : le jeton est consigné après application. Pour
       # repartir de zéro plus tard, changer simplement sa valeur.
-      PMU_RESET: ${PMU_RESET:-}
+      PMU_RESET: "" # Neutralisé pour cette release non destructive.
       # Amorçage automatique au premier démarrage : le conteneur rattrape
       # l'historique puis entraîne son premier modèle, sans commande à
       # taper. Mettre 0 pour tout piloter à la main.
@@ -85,7 +85,7 @@ services:
       # ne veut pas attendre une semaine. Mettre la date du jour comme
       # jeton, redéployer, et laisser la variable en place : elle ne
       # relancera rien tant que sa valeur ne change pas.
-      PMU_REENTRAINER: ${PMU_REENTRAINER:-}
+      PMU_REENTRAINER: "" # Pas de réentraînement forcé lors de cette bascule.
       MQTT_HOST: ${MQTT_HOST:-}
       MQTT_PORT: ${MQTT_PORT:-1883}
       MQTT_USER: ${MQTT_USER:-}
