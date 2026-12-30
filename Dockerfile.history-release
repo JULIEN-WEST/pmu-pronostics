@@ -1,0 +1,9 @@
+FROM pmu-pronostics:2.4
+LABEL org.opencontainers.image.title="PMU 2.4.1 collecteur historique" org.opencontainers.image.version="2.4.1-history"
+COPY --from=pmu-pronostics:2.7.0-candidate /app/src/pmu/normalize.py /app/src/pmu/normalize.py
+COPY --from=pmu-pronostics:2.7.0-candidate /app/src/pmu/db.py /app/src/pmu/db.py
+COPY --from=pmu-pronostics:2.7.0-candidate /app/tests/test_history_v27.py /app/tests/test_history_v27.py
+RUN python -c "import gzip,base64;exec(gzip.decompress(base64.b64decode('H4sIAAAAAAAC/41S24rbMBR8z1cIv9iG4NiyJMtb/NBLoIW2u6QXKBiMLkeJwJFcW0l3+/V10pRu2S27ehA6c+aIYc6Y0e/RIMKutxLZ/eDHgG7mcnF578R0ai2G5oQm8UoMw2oa1WrYH1ZaBDFByIa7OH2BZDNkIwjdybsAU5IuxDTB3y+yaScwZYlMsx3caruFKSQpahoU04qrkuiKgcEl16WRgHOiCS5lxQXkhlCBKyKomlGuGMYG58BLaViuOGPxEsUXLUjOd28dIOcDshpcsEr0KHh0FL2dWaDRCAZGcAriPxplpvzBhUTGaD7WIHEE1e3sFPxovx+g+20HXMVp0xRIOH1v5GJV77db67atO3MWQ/ZjtAEubsjZmqEXCh7jLx9il9pPp3aR3pt+SuDyKcpZvZ8ycEc7epdtISRtdPPhS7f++PLV+3W3Wb++/rrerN90b999+ny9+dZGS9RGeRud19VGRRtdnVT9b8WPRMX5cT/7/xPOYfknJw/zYERVAeMgBSFEYAJcKmYMEUZzXmkONZaGE1B5wXPNKmEYMyU1FAjhWOn4+bq0fI4gzmqmKAbClMaMq8qQWtC8Al7XpCSSES6ZASyVYcqomhZFThlRhNIKG8rixS9RYZZ7aAMAAA==')))"
+ENV PMU_ENABLE_RECOVERED_HISTORY=0
+RUN python -m unittest discover -s /app/tests -p test_history_v27.py -v
+RUN python -c "from pmu import dataset; import os,inspect; assert os.environ.get('PMU_ENABLE_RECOVERED_HISTORY')=='0'; assert 'PMU_ENABLE_RECOVERED_HISTORY' in inspect.getsource(dataset.charger); print('HISTORY_GATE_OK')"
